@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intel 8085 Microprocessor Simulator & Assembler</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #13171d;
+      --panel-alt: #181d25;
+      --border: #262e3a;
+      --gold: #f5b942;
+      --gold-dim: rgba(245, 185, 66, 0.14);
+      --green: #34d399;
+      --cyan: #38bdf8;
+      --red: #f87171;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --mono: 'Consolas', 'Courier New', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      padding: 20px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1240px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 1.25rem; color: var(--gold); letter-spacing: 0.03em; }
+    .brand p { font-size: 0.82rem; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--gold); }
+    button.primary { background: var(--gold); color: #0b0d10; border-color: var(--gold); }
+    button.primary:hover { filter: brightness(1.08); }
+    button.step { border-color: var(--cyan); color: var(--cyan); }
+    button.reset { border-color: var(--red); color: var(--red); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .card-header h2 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--gold-dim);
+      color: var(--gold);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+    }
+    textarea {
+      width: 100%;
+      height: 330px;
+      background: #090b0e;
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--gold); }
+    .status-bar {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: #090b0e;
+      border: 1px solid var(--border);
+      color: var(--green);
+    }
+    .status-bar.error { color: var(--red); border-color: rgba(248, 113, 113, 0.4); }
+
+    .reg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .reg-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+    }
+    .reg-name { color: var(--muted); font-size: 0.85rem; font-weight: 700; }
+    .reg-val { color: var(--cyan); font-size: 1.05rem; font-weight: 700; }
+
+    .flag-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .flag-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 4px;
+      text-align: center;
+      font-family: var(--mono);
+    }
+    .flag-box.active {
+      border-color: var(--green);
+      background: rgba(52, 211, 153, 0.12);
+    }
+    .flag-label { font-size: 0.78rem; color: var(--muted); display: block; }
+    .flag-bit { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+    .flag-box.active .flag-bit { color: var(--green); }
+
+    .mem-controls { display: flex; gap: 8px; align-items: center; }
+    .mem-controls input {
+      width: 90px;
+      background: #090b0e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+    .mem-table-wrap {
+      max-height: 210px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.84rem; }
+    th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--panel-alt); color: var(--gold); position: sticky; top: 0; }
+    tr.pc-row { background: var(--gold-dim); }
+    .listing-box {
+      max-height: 150px;
+      overflow-y: auto;
+      background: #090b0e;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>INTEL 8085 MICROPROCESSOR SIMULATOR</h1>
+        <p>Two-Pass Assembler • 64KB Address Space • Real-Time Register &amp; Flag Telemetry</p>
+      </div>
+      <div class="controls">
+        <select id="presetSelect" aria-label="Load Preset Program">
+          <option value="add16">Preset 1: 16-Bit Addition (2000H)</option>
+          <option value="block">Preset 2: Block Memory Transfer (4 Bytes)</option>
+          <option value="largest">Preset 3: Find Largest in Array</option>
+        </select>
+        <button class="primary" id="btnAssemble">Assemble &amp; Load</button>
+        <button class="step" id="btnStep">Step (F10)</button>
+        <button id="btnRun">Run All</button>
+        <button class="reset" id="btnReset">Reset CPU</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Assembly Source Editor</h2>
+          <span class="badge" id="originBadge">ORG 2000H</span>
+        </div>
+        <textarea id="codeEditor" spellcheck="false"></textarea>
+        <div class="status-bar" id="statusBar">Ready. Click "Assemble &amp; Load" to compile mnemonics.</div>
+        <div class="card-header">
+          <h2>Assembled Machine Code Listing</h2>
+          <span class="badge" id="byteCountBadge">0 BYTES</span>
+        </div>
+        <div class="listing-box" id="machineListing">No machine code loaded yet.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>CPU Registers (8-Bit &amp; 16-Bit Pointers)</h2>
+          <span class="badge" id="haltedBadge">STATE: IDLE</span>
+        </div>
+        <div class="reg-grid" id="regGrid"></div>
+
+        <div class="card-header">
+          <h2>ALU Flag Register (PSW)</h2>
+          <span class="badge" id="pswBadge">PSW: 00H</span>
+        </div>
+        <div class="flag-grid" id="flagGrid"></div>
+
+        <div class="card-header">
+          <h2>64KB Memory Inspector</h2>
+          <div class="mem-controls">
+            <input type="text" id="memStartInput" value="2000" maxlength="4" />
+            <button id="btnViewMem">Go</button>
+          </div>
+        </div>
+        <div class="mem-table-wrap">
+          <table>
+            <thead>
+              <tr><th>Address</th><th>Hex</th><th>Decimal</th><th>Binary</th></tr>
+            </thead>
+            <tbody id="memTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      add16: `; 16-Bit Addition: (2050H:2051H) + (2052H:2053H) -> (2054H:2055H)
+ORG 2000H
+MVI A, 34H
+STA 2050H
+MVI A, 12H
+STA 2051H
+MVI A, 78H
+STA 2052H
+MVI A, 56H
+STA 2053H
+LHLD 2050H
+XCHG
+LHLD 2052H
+DAD D
+SHLD 2054H
+HLT`,
+      block: `; Block Transfer: Copy 4 bytes from 2100H to 2200H
+ORG 2000H
+MVI A, 11H
+STA 2100H
+MVI A, 22H
+STA 2101H
+MVI A, 33H
+STA 2102H
+MVI A, 44H
+STA 2103H
+LXI H, 2100H
+LXI D, 2200H
+MVI C, 04H
+LOOP: MOV A, M
+STAX D
+INX H
+INX D
+DCR C
+JNZ LOOP
+HLT`,
+      largest: `; Find Largest Number in a 4-Byte Array at 2100H -> Store at 2150H
+ORG 2000H
+MVI A, 25H
+STA 2100H
+MVI A, 89H
+STA 2101H
+MVI A, 4FH
+STA 2102H
+MVI A, 62H
+STA 2103H
+LXI H, 2100H
+MVI C, 03H
+MOV A, M
+NEXT: INX H
+CMP M
+JNC SKIP
+MOV A, M
+SKIP: DCR C
+JNZ NEXT
+STA 2150H
+HLT`
+    };
+
+    const CPU = {
+      reg: { A: 0, B: 0, C: 0, D: 0, E: 0, H: 0, L: 0, SP: 0xFFFF, PC: 0x2000 },
+      flags: { S: 0, Z: 0, AC: 0, P: 0, CY: 0 },
+      mem: new Uint8Array(65536),
+      halted: false,
+      origin: 0x2000
+    };
+
+    const hex2 = (n) => (n & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+    const hex4 = (n) => (n & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    const bin8 = (n) => (n & 0xFF).toString(2).padStart(8, '0');
+
+    function parseVal(tok) {
+      const s = tok.trim().toUpperCase();
+      if (s.endsWith('H')) return parseInt(s.slice(0, -1), 16);
+      if (s.endsWith('B')) return parseInt(s.slice(0, -1), 2);
+      return parseInt(s, 10);
+    }
+
+    function updateFlagsSZP(val) {
+      const v = val & 0xFF;
+      CPU.flags.S = (v & 0x80) ? 1 : 0;
+      CPU.flags.Z = (v === 0) ? 1 : 0;
+      let ones = 0;
+      for (let i = 0; i < 8; i++) if ((v >> i) & 1) ones++;
+      CPU.flags.P = (ones % 2 === 0) ? 1 : 0;
+    }
+
+    function getReg(r) {
+      if (r === 'M') return CPU.mem[(CPU.reg.H << 8) | CPU.reg.L];
+      return CPU.reg[r];
+    }
+
+    function setReg(r, val) {
+      const v = val & 0xFF;
+      if (r === 'M') CPU.mem[(CPU.reg.H << 8) | CPU.reg.L] = v;
+      else CPU.reg[r] = v;
+    }
+
+    const REG_CODES = { B: 0, C: 1, D: 2, E: 3, H: 4, L: 5, M: 6, A: 7 };
+    const CODE_REGS = ['B', 'C', 'D', 'E', 'H', 'L', 'M', 'A'];
+
+    function assemble(source) {
+      const lines = source.split('\n');
+      const labels = {};
+      const parsed = [];
+      let org = 0x2000;
+      let loc = org;
+
+      // Pass 1: Resolve ORG & Labels
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i].split(';')[0].trim();
+        if (!line) continue;
+        if (line.includes(':')) {
+          const parts = line.split(':');
+          labels[parts[0].trim().toUpperCase()] = loc;
+          line = parts.slice(1).join(':').trim();
+          if (!line) continue;
+        }
+        const tokens = line.replace(/,/g, ' ').split(/\s+/).map(t => t.toUpperCase());
+        const op = tokens[0];
+        if (op === 'ORG') {
+          org = parseVal(tokens[1]) & 0xFFFF;
+          loc = org;
+          continue;
+        }
+        parsed.push({ addr: loc, tokens, lineNo: i + 1, raw: line });
+        loc += instructionSize(op);
+      }
+
+      // Pass 2: Emit Machine Code
+      CPU.mem.fill(0);
+      const listing = [];
+      let totalBytes = 0;
+
+      for (const item of parsed) {
+        const bytes = encodeInstruction(item.tokens, labels, item.lineNo);
+        bytes.forEach((b, idx) => { CPU.mem[(item.addr + idx) & 0xFFFF] = b & 0xFF; });
+        totalBytes += bytes.length;
+        listing.push(`${hex4(item.addr)}H : ${bytes.map(hex2).join(' ').padEnd(10)} ; ${item.raw}`);
+      }
+
+      CPU.origin = org;
+      resetRegistersOnly();
+      document.getElementById('originBadge').textContent = `ORG ${hex4(org)}H`;
+      document.getElementById('byteCountBadge').textContent = `${totalBytes} BYTES`;
+      document.getElementById('memStartInput').value = hex4(org);
+      document.getElementById('machineListing').innerHTML = listing.join('<br/>') || 'Empty program.';
+    }
+
+    function instructionSize(op) {
+      if (['LXI', 'LDA', 'STA', 'LHLD', 'SHLD', 'JMP', 'JZ', 'JNZ', 'JC', 'JNC', 'CALL'].includes(op)) return 3;
+      if (['MVI', 'ADI', 'SUI', 'CPI', 'ANI', 'ORI'].includes(op)) return 2;
+      return 1;
+    }
+
+    function resolveAddr(tok, labels, lineNo) {
+      if (labels[tok] !== undefined) return labels[tok];
+      const v = parseVal(tok);
+      if (isNaN(v)) throw new Error(`Line ${lineNo}: Unknown symbol "${tok}"`);
+      return v & 0xFFFF;
+    }
+
+    function encodeInstruction(t, labels, lineNo) {
+      const op = t[0];
+      if (op === 'HLT') return [0x76];
+      if (op === 'NOP') return [0x00];
+      if (op === 'XCHG') return [0xEB];
+      if (op === 'RET') return [0xC9];
+      if (op === 'MOV') return [0x40 | (REG_CODES[t[1]] << 3) | REG_CODES[t[2]]];
+      if (op === 'MVI') return [0x06 | (REG_CODES[t[1]] << 3), parseVal(t[2]) & 0xFF];
+      if (op === 'ADD') return [0x80 | REG_CODES[t[1]]];
+      if (op === 'SUB') return [0x90 | REG_CODES[t[1]]];
+      if (op === 'CMP') return [0xB8 | REG_CODES[t[1]]];
+      if (op === 'INR') return [0x04 | (REG_CODES[t[1]] << 3)];
+      if (op === 'DCR') return [0x05 | (REG_CODES[t[1]] << 3)];
+      if (op === 'ADI') return [0xC6, parseVal(t[1]) & 0xFF];
+      if (op === 'SUI') return [0xD6, parseVal(t[1]) & 0xFF];
+      if (op === 'CPI') return [0xFE, parseVal(t[1]) & 0xFF];
+      if (op === 'STAX') return [t[1] === 'B' ? 0x02 : 0x12];
+      if (op === 'LDAX') return [t[1] === 'B' ? 0x0A : 0x1A];
+      if (op === 'INX') return [{ B: 0x03, D: 0x13, H: 0x23, SP: 0x33 }[t[1]]];
+      if (op === 'DCX') return [{ B: 0x0B, D: 0x1B, H: 0x2B, SP: 0x3B }[t[1]]];
+      if (op === 'DAD') return [{ B: 0x09, D: 0x19, H: 0x29, SP: 0x39 }[t[1]]];
+      if (op === 'LXI') {
+        const rp = { B: 0x01, D: 0x11, H: 0x21, SP: 0x31 }[t[1]];
+        const v = resolveAddr(t[2], labels, lineNo);
+        return [rp, v & 0xFF, (v >> 8) & 0xFF];
+      }
+      const jumpMap = {
+        LDA: 0x3A, STA: 0x32, LHLD: 0x2A, SHLD: 0x22,
+        JMP: 0xC3, JZ: 0xCA, JNZ: 0xC2, JC: 0xDA, JNC: 0xD2, CALL: 0xCD
+      };
+      if (jumpMap[op] !== undefined) {
+        const addr = resolveAddr(t[1], labels, lineNo);
+        return [jumpMap[op], addr & 0xFF, (addr >> 8) & 0xFF];
+      }
+      throw new Error(`Line ${lineNo}: Unsupported instruction "${op}"`);
+    }
+
+    function fetch8() {
+      const v = CPU.mem[CPU.reg.PC];
+      CPU.reg.PC = (CPU.reg.PC + 1) & 0xFFFF;
+      return v;
+    }
+
+    function fetch16() {
+      const lo = fetch8();
+      const hi = fetch8();
+      return (hi << 8) | lo;
+    }
+
+    function stepCPU() {
+      if (CPU.halted) return;
+      const opcode = fetch8();
+
+      if (opcode === 0x00) return; // NOP
+      if (opcode === 0x76) { CPU.halted = true; return; } // HLT
+      if (opcode === 0xEB) { // XCHG
+        [CPU.reg.H, CPU.reg.D] = [CPU.reg.D, CPU.reg.H];
+        [CPU.reg.L, CPU.reg.E] = [CPU.reg.E, CPU.reg.L];
+        return;
+      }
+      if ((opcode & 0xC0) === 0x40) { // MOV
+        const dst = CODE_REGS[(opcode >> 3) & 7];
+        const src = CODE_REGS[opcode & 7];
+        setReg(dst, getReg(src));
+        return;
+      }
+      if ((opcode & 0xC7) === 0x06) { // MVI
+        const dst = CODE_REGS[(opcode >> 3) & 7];
+        setReg(dst, fetch8());
+        return;
+      }
+      if ((opcode & 0xF8) === 0x80) { // ADD
+        const val = getReg(CODE_REGS[opcode & 7]);
+        const res = CPU.reg.A + val;
+        CPU.flags.AC = ((CPU.reg.A & 0xF) + (val & 0xF)) > 0xF ? 1 : 0;
+        CPU.flags.CY = res > 0xFF ? 1 : 0;
+        CPU.reg.A = res & 0xFF;
+        updateFlagsSZP(CPU.reg.A);
+        return;
+      }
+      if ((opcode & 0xF8) === 0x90 || (opcode & 0xF8) === 0xB8) { // SUB / CMP
+        const isCmp = (opcode & 0xF8) === 0xB8;
+        const val = getReg(CODE_REGS[opcode & 7]);
+        const res = CPU.reg.A - val;
+        CPU.flags.AC = (CPU.reg.A & 0xF) < (val & 0xF) ? 1 : 0;
+        CPU.flags.CY = res < 0 ? 1 : 0;
+        const out = res & 0xFF;
+        if (!isCmp) CPU.reg.A = out;
+        updateFlagsSZP(out);
+        return;
+      }
+      if ((opcode & 0xC7) === 0x04) { // INR
+        const r = CODE_REGS[(opcode >> 3) & 7];
+        const orig = getReg(r);
+        const out = (orig + 1) & 0xFF;
+        CPU.flags.AC = ((orig & 0xF) + 1) > 0xF ? 1 : 0;
+        setReg(r, out);
+        updateFlagsSZP(out);
+        return;
+      }
+      if ((opcode & 0xC7) === 0x05) { // DCR
+        const r = CODE_REGS[(opcode >> 3) & 7];
+        const orig = getReg(r);
+        const out = (orig - 1) & 0xFF;
+        CPU.flags.AC = (orig & 0xF) === 0 ? 1 : 0;
+        setReg(r, out);
+        updateFlagsSZP(out);
+        return;
+      }
+      if (opcode === 0x01) { const v = fetch16(); CPU.reg.B = v >> 8; CPU.reg.C = v & 0xFF; return; }
+      if (opcode === 0x11) { const v = fetch16(); CPU.reg.D = v >> 8; CPU.reg.E = v & 0xFF; return; }
+      if (opcode === 0x21) { const v = fetch16(); CPU.reg.H = v >> 8; CPU.reg.L = v & 0xFF; return; }
+      if (opcode === 0x31) { CPU.reg.SP = fetch16(); return; }
+      if (opcode === 0x03) { const v = (((CPU.reg.B << 8) | CPU.reg.C) + 1) & 0xFFFF; CPU.reg.B = v >> 8; CPU.reg.C = v & 0xFF; return; }
+      if (opcode === 0x13) { const v = (((CPU.reg.D << 8) | CPU.reg.E) + 1) & 0xFFFF; CPU.reg.D = v >> 8; CPU.reg.E = v & 0xFF; return; }
+      if (opcode === 0x23) { const v = (((CPU.reg.H << 8) | CPU.reg.L) + 1) & 0xFFFF; CPU.reg.H = v >> 8; CPU.reg.L = v & 0xFF; return; }
+      if (opcode === 0x02) { CPU.mem[(CPU.reg.B << 8) | CPU.reg.C] = CPU.reg.A; return; }
+      if (opcode === 0x12) { CPU.mem[(CPU.reg.D << 8) | CPU.reg.E] = CPU.reg.A; return; }
+      if (opcode === 0x0A) { CPU.reg.A = CPU.mem[(CPU.reg.B << 8) | CPU.reg.C]; return; }
+      if (opcode === 0x1A) { CPU.reg.A = CPU.mem[(CPU.reg.D << 8) | CPU.reg.E]; return; }
+      if (opcode === 0x3A) { CPU.reg.A = CPU.mem[fetch16()]; return; }
+      if (opcode === 0x32) { CPU.mem[fetch16()] = CPU.reg.A; return; }
+      if (opcode === 0x2A) { const a = fetch16(); CPU.reg.L = CPU.mem[a]; CPU.reg.H = CPU.mem[(a + 1) & 0xFFFF]; return; }
+      if (opcode === 0x22) { const a = fetch16(); CPU.mem[a] = CPU.reg.L; CPU.mem[(a + 1) & 0xFFFF] = CPU.reg.H; return; }
+      if (opcode === 0x19) { // DAD D
+        const hl = (CPU.reg.H << 8) | CPU.reg.L;
+        const de = (CPU.reg.D << 8) | CPU.reg.E;
+        const sum = hl + de;
+        CPU.flags.CY = sum > 0xFFFF ? 1 : 0;
+        CPU.reg.H = (sum >> 8) & 0xFF;
+        CPU.reg.L = sum & 0xFF;
+        return;
+      }
+      if (opcode === 0xC3) { CPU.reg.PC = fetch16(); return; }
+      if (opcode === 0xCA) { const a = fetch16(); if (CPU.flags.Z === 1) CPU.reg.PC = a; return; }
+      if (opcode === 0xC2) { const a = fetch16(); if (CPU.flags.Z === 0) CPU.reg.PC = a; return; }
+      if (opcode === 0xDA) { const a = fetch16(); if (CPU.flags.CY === 1) CPU.reg.PC = a; return; }
+      if (opcode === 0xD2) { const a = fetch16(); if (CPU.flags.CY === 0) CPU.reg.PC = a; return; }
+    }
+
+    function resetRegistersOnly() {
+      CPU.reg = { A: 0, B: 0, C: 0, D: 0, E: 0, H: 0, L: 0, SP: 0xFFFF, PC: CPU.origin };
+      CPU.flags = { S: 0, Z: 0, AC: 0, P: 0, CY: 0 };
+      CPU.halted = false;
+    }
+
+    function renderUI() {
+      const regList = [
+        ['A', hex2(CPU.reg.A) + 'H'], ['B', hex2(CPU.reg.B) + 'H'], ['C', hex2(CPU.reg.C) + 'H'],
+        ['D', hex2(CPU.reg.D) + 'H'], ['E', hex2(CPU.reg.E) + 'H'], ['H', hex2(CPU.reg.H) + 'H'],
+        ['L', hex2(CPU.reg.L) + 'H'], ['SP', hex4(CPU.reg.SP) + 'H'], ['PC', hex4(CPU.reg.PC) + 'H']
+      ];
+      document.getElementById('regGrid').innerHTML = regList.map(([k, v]) =>
+        `<div class="reg-box"><span class="reg-name">${k}</span><span class="reg-val">${v}</span></div>`
+      ).join('');
+
+      const flagOrder = ['S', 'Z', 'AC', 'P', 'CY'];
+      document.getElementById('flagGrid').innerHTML = flagOrder.map(f =>
+        `<div class="flag-box ${CPU.flags[f] ? 'active' : ''}">
+          <span class="flag-label">${f}</span>
+          <span class="flag-bit">${CPU.flags[f]}</span>
+        </div>`
+      ).join('');
+
+      const psw = (CPU.flags.S << 7) | (CPU.flags.Z << 6) | (CPU.flags.AC << 4) | (CPU.flags.P << 2) | CPU.flags.CY;
+      document.getElementById('pswBadge').textContent = `PSW: ${hex2(psw)}H`;
+      document.getElementById('haltedBadge').textContent = CPU.halted ? 'STATE: HALTED' : 'STATE: READY';
+
+      const base = parseInt(document.getElementById('memStartInput').value, 16) || 0x2000;
+      let rows = '';
+      for (let i = 0; i < 16; i++) {
+        const addr = (base + i) & 0xFFFF;
+        const val = CPU.mem[addr];
+        rows += `<tr class="${addr === CPU.reg.PC ? 'pc-row' : ''}">
+          <td>${hex4(addr)}H</td><td>${hex2(val)}H</td><td>${val}</td><td>${bin8(val)}</td>
+        </tr>`;
+      }
+      document.getElementById('memTableBody').innerHTML = rows;
+    }
+
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById('statusBar');
+      el.textContent = msg;
+      el.className = isErr ? 'status-bar error' : 'status-bar';
+    }
+
+    document.getElementById('presetSelect').addEventListener('change', (e) => {
+      document.getElementById('codeEditor').value = PRESETS[e.target.value];
+    });
+
+    document.getElementById('btnAssemble').addEventListener('click', () => {
+      try {
+        assemble(document.getElementById('codeEditor').value);
+        renderUI();
+        setStatus(`Assembled successfully at ${hex4(CPU.origin)}H. Ready to Step or Run.`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    document.getElementById('btnStep').addEventListener('click', () => {
+      if (CPU.halted) return setStatus('Execution halted (HLT reached). Reset CPU to run again.');
+      stepCPU();
+      renderUI();
+      setStatus(CPU.halted ? 'Program halted at HLT.' : `Executed instruction. Next PC: ${hex4(CPU.reg.PC)}H`);
+    });
+
+    document.getElementById('btnRun').addEventListener('click', () => {
+      let cycles = 0;
+      while (!CPU.halted && cycles < 10000) {
+        stepCPU();
+        cycles++;
+      }
+      renderUI();
+      setStatus(cycles >= 10000 ? 'Stopped: 10,000 cycle infinite-loop guard triggered.' : `Completed in ${cycles} instruction cycles.`);
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      resetRegistersOnly();
+      renderUI();
+      setStatus(`CPU registers cleared. PC reset to ${hex4(CPU.origin)}H.`);
+    });
+
+    document.getElementById('btnViewMem').addEventListener('click', renderUI);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F10') { e.preventDefault(); document.getElementById('btnStep').click(); }
+    });
+
+    // Boot with Preset 1
+    document.getElementById('codeEditor').value = PRESETS.add16;
+    assemble(PRESETS.add16);
+    renderUI();
+  </script>
+</body>
+</html>
