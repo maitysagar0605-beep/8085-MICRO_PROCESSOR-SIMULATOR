@@ -4,7 +4,6 @@
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![Architecture](https://img.shields.io/badge/Architecture-Intel%208085%20(8--Bit)-ffcc00?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-4ade80?style=flat-square)
 
 A zero-dependency, browser-based **Intel 8085 Microprocessor Simulator & Assembler** built in vanilla HTML5, CSS3, and ES6+ JavaScript. Designed for real-time register telemetry, flag-level ALU inspection, and step-by-step assembly debugging without external toolchains or emulators.
 
